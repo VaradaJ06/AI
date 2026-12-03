@@ -1,0 +1,396 @@
+----------Implement N-Queens problem using CSP 
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int n, row[20], col[20];
+
+int check()
+{
+    int i, j;
+
+    for(i = 0; i < n; i++)
+    {
+        for(j = i + 1; j < n; j++)
+        {
+            // Check same column
+            if(col[i] == col[j])
+                return 0;
+
+            // Check diagonal
+            if(abs(row[i] - row[j]) == abs(col[i] - col[j]))
+                return 0;
+        }
+    }
+
+    return 1;
+}
+
+int main()
+{
+    int i, j, k, found;
+
+    printf("Enter number of queens: ");
+    scanf("%d", &n);
+
+    if(n < 1 || n > 20)
+    {
+        printf("Invalid N");
+        return 0;
+    }
+
+    printf("\nEnter column for each queen (1 to %d):\n", n);
+
+    for(i = 0; i < n; i++)
+    {
+        row[i] = i + 1;
+
+        printf("Queen %d (Row %d): ", i + 1, row[i]);
+        scanf("%d", &col[i]);
+
+        if(col[i] < 1 || col[i] > n)
+        {
+            printf("Invalid column!");
+            return 0;
+        }
+    }
+
+    if(check())
+    {
+        printf("\nValid solution!\n");
+
+        for(i = 1; i <= n; i++)
+        {
+            for(j = 1; j <= n; j++)
+            {
+                found = 0;
+
+                for(k = 0; k < n; k++)
+                {
+                    if(row[k] == i && col[k] == j)
+                        found = 1;
+                }
+
+                if(found)
+                    printf(" Q ");
+                else
+                    printf(" - ");
+            }
+            printf("\n");
+        }
+    }
+    else
+    {
+        printf("\nInvalid solution! Queens are attacking each other.");
+    }
+
+    return 0;
+}
+
+
+-----------A logistics company has to deliver packages to 10 different customer locations from a central warehouse. The delivery vehicle must visit every customer exactly once and return to the warehouse. The objective is to minimize the total travelling distance. Develop a Genetic Algorithm to determine the optimal delivery route. Requirements: • Represent each chromosome as a permutation of customer locations. • Generate an initial population of random routes. • Define fitness based on total travelling distance. • Implement selection, crossover and mutation. • Use an appropriate permutation-based crossover operator. • Display the best route and minimum distance. • Plot the improvement in fitness over generations. Expected output: Optimized delivery route and total distance. 
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <math.h>
+
+#define N 10
+#define POP 50
+#define GEN 200
+
+int dist[N][N] = {
+    {0, 12, 10, 19, 8, 14, 15, 20, 11, 16},
+    {12, 0, 13, 8, 15, 9, 18, 14, 20, 10},
+    {10, 13, 0, 12, 7, 16, 11, 9, 15, 18},
+    {19, 8, 12, 0, 14, 10, 17, 13, 9, 15},
+    {8, 15, 7, 14, 0, 12, 10, 16, 13, 11},
+    {14, 9, 16, 10, 12, 0, 8, 15, 11, 13},
+    {15, 18, 11, 17, 10, 8, 0, 12, 14, 9},
+    {20, 14, 9, 13, 16, 15, 12, 0, 10, 8},
+    {11, 20, 15, 9, 13, 11, 14, 10, 0, 12},
+    {16, 10, 18, 15, 11, 13, 9, 8, 12, 0}
+};
+
+int population[POP][N];
+int newPop[POP][N];
+
+int routeDistance(int route[])
+{
+    int total = 0, i;
+
+    for(i = 0; i < N - 1; i++)
+        total += dist[route[i]][route[i + 1]];
+
+    total += dist[route[N - 1]][route[0]];
+
+    return total;
+}
+
+// Generate a random route
+void createRoute(int route[])
+{
+    int i, j, temp;
+
+    for(i = 0; i < N; i++)
+        route[i] = i;
+
+    for(i = N - 1; i > 0; i--)
+    {
+        j = rand() % (i + 1);
+
+        temp = route[i];
+        route[i] = route[j];
+        route[j] = temp;
+    }
+}
+
+// Tournament selection
+int selectParent()
+{
+    int a = rand() % POP;
+    int b = rand() % POP;
+
+    if(routeDistance(population[a]) <
+       routeDistance(population[b]))
+        return a;
+
+    return b;
+}
+
+// Order Crossover (OX)
+void crossover(int p1[], int p2[], int child[])
+{
+    int start, end, i, j, k, used[N] = {0};
+
+    start = rand() % N;
+    end = rand() % N;
+
+    if(start > end)
+    {
+        int temp = start;
+        start = end;
+        end = temp;
+    }
+
+    for(i = 0; i < N; i++)
+        child[i] = -1;
+
+    for(i = start; i <= end; i++)
+    {
+        child[i] = p1[i];
+        used[p1[i]] = 1;
+    }
+
+    k = (end + 1) % N;
+
+    for(i = 0; i < N; i++)
+    {
+        int city = p2[(end + 1 + i) % N];
+
+        if(!used[city])
+        {
+            child[k] = city;
+            used[city] = 1;
+            k = (k + 1) % N;
+        }
+    }
+}
+
+// Swap mutation
+void mutation(int route[])
+{
+    int a, b, temp;
+
+    if(rand() % 100 < 10)
+    {
+        a = rand() % N;
+        b = rand() % N;
+
+        temp = route[a];
+        route[a] = route[b];
+        route[b] = temp;
+    }
+}
+
+int main()
+{
+    int i, g, p, best = 999999;
+    int bestRoute[N];
+
+    srand(time(NULL));
+
+    // Initial population
+    for(i = 0; i < POP; i++)
+        createRoute(population[i]);
+
+    // Genetic Algorithm
+    for(g = 0; g < GEN; g++)
+    {
+        for(i = 0; i < POP; i++)
+        {
+            int d = routeDistance(population[i]);
+
+            if(d < best)
+            {
+                best = d;
+
+                for(p = 0; p < N; p++)
+                    bestRoute[p] = population[i][p];
+            }
+        }
+
+        // Create next generation
+        for(i = 0; i < POP; i += 2)
+        {
+            int a = selectParent();
+            int b = selectParent();
+
+            crossover(population[a], population[b],
+                      newPop[i]);
+
+            crossover(population[b], population[a],
+                      newPop[i + 1]);
+
+            mutation(newPop[i]);
+            mutation(newPop[i + 1]);
+        }
+
+        for(i = 0; i < POP; i++)
+            for(p = 0; p < N; p++)
+                population[i][p] = newPop[i][p];
+    }
+
+    // Check final generation
+    for(i = 0; i < POP; i++)
+    {
+        int d = routeDistance(population[i]);
+
+        if(d < best)
+        {
+            best = d;
+
+            for(p = 0; p < N; p++)
+                bestRoute[p] = population[i][p];
+        }
+    }
+
+    printf("\nBest Delivery Route:\n");
+
+    for(i = 0; i < N; i++)
+        printf("%d -> ", bestRoute[i] + 1);
+
+    printf("%d\n", bestRoute[0] + 1);
+
+    printf("Minimum Distance: %d\n", best);
+
+    return 0;
+}
+
+
+
+----------A university needs to form student project groups based on students' skills and project requirements. Each project requires specific skills, and students can participate in only one project. Develop a CSP-based project allocation system. Requirements: • Define projects as variables. • Define eligible student groups as domains. • Ensure that every project receives the required skills. • Ensure that no student is assigned to multiple projects. • Generate a valid project allocation.
+
+#include <stdio.h>
+
+#define P 3
+#define S 6
+#define SK 3
+#define GROUP 2
+
+// Student skills: AI, Web, DBMS
+int skills[S][SK] = {
+    {1, 0, 1},
+    {1, 1, 0},
+    {0, 1, 1},
+    {1, 1, 1},
+    {0, 1, 0},
+    {1, 0, 0}
+};
+
+// Project required skills
+int required[P][SK] = {
+    {1, 1, 0},
+    {0, 1, 1},
+    {1, 0, 1}
+};
+
+int assigned[S] = {0};
+int allocation[P][GROUP];
+
+// Check whether a student group is eligible
+int eligible(int project, int a, int b)
+{
+    int k;
+
+    for(k = 0; k < SK; k++)
+    {
+        if(required[project][k] &&
+           !skills[a][k] && !skills[b][k])
+            return 0;
+    }
+
+    return 1;
+}
+
+// CSP backtracking function
+int solve(int project)
+{
+    int i, j;
+
+    // All projects allocated
+    if(project == P)
+        return 1;
+
+    // Try different student groups
+    for(i = 0; i < S; i++)
+    {
+        for(j = i + 1; j < S; j++)
+        {
+            if(!assigned[i] && !assigned[j] &&
+               eligible(project, i, j))
+            {
+                allocation[project][0] = i;
+                allocation[project][1] = j;
+
+                assigned[i] = 1;
+                assigned[j] = 1;
+
+                if(solve(project + 1))
+                    return 1;
+
+                // Backtracking
+                assigned[i] = 0;
+                assigned[j] = 0;
+            }
+        }
+    }
+
+    return 0;
+}
+
+int main()
+{
+    int i, j;
+
+    if(solve(0))
+    {
+        printf("Valid Project Allocation:\n");
+
+        for(i = 0; i < P; i++)
+        {
+            printf("Project %d: Student %d and Student %d\n",
+                   i + 1,
+                   allocation[i][0] + 1,
+                   allocation[i][1] + 1);
+        }
+    }
+    else
+    {
+        printf("No valid allocation exists.");
+    }
+
+    return 0;
+}
+
+
